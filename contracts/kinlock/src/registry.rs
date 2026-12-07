@@ -20,7 +20,7 @@ pub fn register_payee(
 ) -> Result<(), Error> {
     attester.require_auth();
     storage::extend_instance_ttl(env);
-    if !storage::is_attester(env, attester) {
+    if !storage::is_authorized_attester(env, attester) {
         return Err(Error::NotAttester);
     }
     storage::extend_attester_ttl(env, attester);
@@ -80,7 +80,8 @@ pub fn set_status(
     let mut payee = storage::read_payee(env, payee_id).ok_or(Error::PayeeNotFound)?;
 
     let is_admin = *caller == config.admin;
-    let is_vouching_attester = *caller == payee.attester && storage::is_attester(env, caller);
+    let is_vouching_attester =
+        *caller == payee.attester && storage::is_authorized_attester(env, caller);
     if !is_admin && !is_vouching_attester {
         return Err(Error::NotVouchingAttester);
     }
@@ -115,7 +116,7 @@ pub fn update_payout(
     attester.require_auth();
     storage::extend_instance_ttl(env);
     let mut payee = storage::read_payee(env, payee_id).ok_or(Error::PayeeNotFound)?;
-    if *attester != payee.attester || !storage::is_attester(env, attester) {
+    if *attester != payee.attester || !storage::is_authorized_attester(env, attester) {
         return Err(Error::NotVouchingAttester);
     }
     storage::extend_attester_ttl(env, attester);

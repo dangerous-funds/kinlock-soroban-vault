@@ -43,6 +43,21 @@ impl Kinlock {
         admin::remove_attester(&env, &attester)
     }
 
+    /// Rotates `old_attester` to `new_attester` while keeping `old_attester` accepted until
+    /// `now + grace_secs` so in-flight payee attestations finish safely.
+    pub fn rotate_attester_with_grace(
+        env: Env,
+        old_attester: Address,
+        new_attester: Address,
+        grace_secs: u64,
+    ) -> Result<u64, Error> {
+        admin::rotate_attester_with_grace(&env, &old_attester, &new_attester, grace_secs)
+    }
+
+    pub fn get_attester_grace_until(env: Env, attester: Address) -> Option<u64> {
+        storage::read_attester_grace(&env, &attester)
+    }
+
     pub fn add_token(env: Env, token: Address) -> Result<(), Error> {
         admin::add_token(&env, &token)
     }

@@ -30,6 +30,8 @@ pub enum DataKey {
     PendingUpgradeHash,
     /// Instance -> u64. Ledger timestamp from which the pending upgrade may run.
     PendingUpgradeReadyAt,
+    /// Persistent -> u64. Ledger timestamp until which a rotated-out attester remains accepted.
+    AttesterGraceUntil(Address),
 }
 
 /// Approximate number of ledgers in `secs`, saturating at `u32::MAX`.
@@ -134,9 +136,46 @@ pub fn is_attester(env: &Env, who: &Address) -> bool {
         .unwrap_or(false)
 }
 
-/// Keeps an attester's roster entry alive while it is being used, not only when written.
+pub fn read_attester_grace(env: &Env, who: &Address) -> Option<u64> {
+    env.storage()
+        .persistent()
+        .get(&DataKey::AttesterGraceUntil(who.clone()))
+}
+
+pub fn set_attester_grace(env: &Env, who: &Address, until: u64) {
+    let key = DataKey::AttesterGraceUntil(who.clone());
+    env.storage().persistent().set(&key, &until);
+    extend_persistent_to_max(env, &key);
+}
+
+pub fn clear_attester_grace(env: &Env, who: &Address) {
+    let key = DataKey::AttesterGraceUntil(who.clone());
+    if env.storage().persistent().has(&key) {
+        env.storage().persistent().remove(&key);
+    }
+}
+
+/// Returns true if `who` is an active roster attester or still within an active rotation grace window.
+pub fn is_authorized_attester(env: &Env, who: &Address) -> bool {
+    if is_attester(env, who) {
+        return true;
+    }
+    match read_attester_grace(env, who) {
+        Some(until) => env.ledger().timestamp() <= until,
+        None => false,
+    }
+}
+
+/// Keeps an attester's roster (or grace) entry alive while it is being used, not only when written.
 pub fn extend_attester_ttl(env: &Env, who: &Address) {
-    extend_persistent_to_max(env, &DataKey::Attester(who.clone()));
+    let key = DataKey::Attester(who.clone());
+    if env.storage().persistent().has(&key) {
+        extend_persistent_to_max(env, &key);
+    }
+    let grace_key = DataKey::AttesterGraceUntil(who.clone());
+    if env.storage().persistent().has(&grace_key) {
+        extend_persistent_to_max(env, &grace_key);
+    }
 }
 
 pub fn set_attester(env: &Env, who: &Address, enabled: bool) {

@@ -45,6 +45,7 @@ pub fn set_admin(env: &Env, new_admin: &Address) -> Result<(), Error> {
 
 pub fn add_attester(env: &Env, attester: &Address) -> Result<(), Error> {
     require_admin(env)?;
+    storage::clear_attester_grace(env, attester);
     storage::set_attester(env, attester, true);
     Ok(())
 }
@@ -52,7 +53,30 @@ pub fn add_attester(env: &Env, attester: &Address) -> Result<(), Error> {
 pub fn remove_attester(env: &Env, attester: &Address) -> Result<(), Error> {
     require_admin(env)?;
     storage::set_attester(env, attester, false);
+    storage::clear_attester_grace(env, attester);
     Ok(())
+}
+
+/// Rotates an active attester to `new_attester` while granting `old_attester` a bounded grace
+/// period (`grace_secs` seconds from current ledger time) so in-flight attestations do not fail.
+pub fn rotate_attester_with_grace(
+    env: &Env,
+    old_attester: &Address,
+    new_attester: &Address,
+    grace_secs: u64,
+) -> Result<u64, Error> {
+    require_admin(env)?;
+    if !storage::is_attester(env, old_attester) {
+        return Err(Error::NotAttester);
+    }
+    let grace_until = env.ledger().timestamp().saturating_add(grace_secs);
+    storage::clear_attester_grace(env, new_attester);
+    storage::set_attester(env, new_attester, true);
+    if old_attester != new_attester {
+        storage::set_attester(env, old_attester, false);
+        storage::set_attester_grace(env, old_attester, grace_until);
+    }
+    Ok(grace_until)
 }
 
 pub fn add_token(env: &Env, token: &Address) -> Result<(), Error> {

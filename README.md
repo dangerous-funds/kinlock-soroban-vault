@@ -1,4 +1,12 @@
-# kinlock-contracts
+# kinlock-soroban-vault
+
+> **Derivative of [`Kinlock-Org/kinlock-contracts`](https://github.com/Kinlock-Org/kinlock-contracts)** (Apache License 2.0, original maintainers Adenike Ajala `@abrcrmb` and Ayobami Yazar `@YazarAyobami` — see [LICENSE](LICENSE)).
+
+### Derivative Enhancements (`kinlock-soroban-vault`)
+- **Grace-Period Attester Rotation (`rotate_attester_with_grace` / `get_attester_grace_until`):** Enables zero-downtime attester key rotation by allowing the outgoing attester to finalize in-flight payee operations until `now + grace_secs`, with immediate revocation on explicit `remove_attester`.
+- **Formal Invariants Specification (`docs/INVARIANTS.md`):** Documents all 10 conservation/liveness invariants alongside Invariant 11 (Bounded Attester Rotation Grace Authority), verified by `contracts/kinlock/tests/attester_grace.rs` and `contracts/kinlock/tests/integration.rs`.
+
+---
 
 [![CI](https://github.com/Kinlock-Org/kinlock-contracts/actions/workflows/ci.yml/badge.svg)](https://github.com/Kinlock-Org/kinlock-contracts/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Kinlock-Org/kinlock-contracts/badge)](https://scorecard.dev/viewer/?uri=github.com/Kinlock-Org/kinlock-contracts)
